@@ -572,7 +572,7 @@ Renaming package `com.example.adlib` (still tentative; separate decision); publi
 - 2026-11-25 merged fe04225 as 9fbebd3 (OWNER=1); no QA (chore); owner-check: confirm on first real JitPack build whether custom group com.magicik.adlib is served (README caveat)
 
 ## T29 — Remove minIntervalMs; keep only minGapAfterFullScreenMs
-- Status: in-progress
+- Status: done
 - Type: chore · Size: s · Complex: no · Priority: p2 · Depends on: none
 ### Goal
 Owner decided (2026-11-30): one quiet-time setting only. Keep `FullScreenOptions.minGapAfterFullScreenMs` (60 s, counted from the close of ANY full-screen ad); remove `InterstitialOptions.minIntervalMs` and `CapDecision.INTERVAL`. The old lib had a single interval (50 s, since the last interstitial show); the two overlapped (the 60 s gap always won with defaults).
@@ -588,3 +588,4 @@ Changing gap default, rewarded behaviour (T19), any new setting.
 ### Log
 - 2026-11-30 filed (owner: keep minGapAfterFullScreenMs, drop minIntervalMs).
 - 2026-11-30 in-progress (tracker).
+- 2026-11-30 merged 06d0730 as c4c5da5; no QA (chore); dev-fast rounds 2 (added missing oneInN-under-gap test); owner-check:none
