@@ -67,7 +67,7 @@ class InterstitialControllerTest {
         val gate = FullScreenGate(state.isPremium, tracker, bus, clock, scope.backgroundScope, gateOptions)
         val controller = InterstitialController(
             pool, gate, gateway, state, testMode,
-            InterstitialCaps(options, clock, testMode, FakeCapStore(), TimeZone.getTimeZone("UTC")),
+            InterstitialCaps(options, clock, FakeCapStore(), TimeZone.getTimeZone("UTC")),
             tracker, bus, clock, scope.backgroundScope, options,
         )
         val activity = mockk<Activity>(relaxed = true)
@@ -81,7 +81,7 @@ class InterstitialControllerTest {
         fun interRequests() = gateway.loadRequests.count { it.first == AdFormat.INTERSTITIAL }
     }
 
-    private val openOptions = InterstitialOptions(minIntervalMs = 0)
+    private val openOptions = InterstitialOptions()
     private val noGap = FullScreenGateOptions(minGapAfterFullScreenMs = 0)
 
     private fun TestScope.env(
@@ -128,20 +128,14 @@ class InterstitialControllerTest {
                 advanceTimeBy(FullScreenGateOptions().watchdogMs); runCurrent()
                 n
             },
-            Case("daily cap reached", shownAds = 1, options = InterstitialOptions(minIntervalMs = 0, dailyCap = 1)) { e ->
+            Case("daily cap reached", shownAds = 1, options = InterstitialOptions(dailyCap = 1)) { e ->
                 e.controller.preload(placement); runCurrent()
                 e.show(placement); runCurrent()
                 e.gateway.dismiss(e.gateway.handles[0]); runCurrent()
                 e.controller.preload(placement); runCurrent()
                 e.show(placement)
             },
-            Case("one in N skips this attempt", options = InterstitialOptions(minIntervalMs = 0, oneInN = 2)) { e -> e.show(placement) },
-            Case("interval not elapsed", shownAds = 1, options = InterstitialOptions(minIntervalMs = 50_000)) { e ->
-                e.controller.preload(placement); runCurrent()
-                e.show(placement); runCurrent()
-                e.gateway.dismiss(e.gateway.handles[0]); runCurrent()
-                e.show(placement)
-            },
+            Case("one in N skips this attempt", options = InterstitialOptions(oneInN = 2)) { e -> e.show(placement) },
             Case("within the full-screen gap", gate = FullScreenGateOptions(minGapAfterFullScreenMs = 60_000)) { e ->
                 val other = GateOwner("other")
                 e.gate.reserve(other); e.gate.show(other); e.gate.closed(other)
@@ -339,7 +333,7 @@ class InterstitialControllerTest {
 
     @Test
     fun `a gate-busy attempt does not use up a oneInN attempt`() = runTest {
-        val e = env(InterstitialOptions(minIntervalMs = 0, oneInN = 2))
+        val e = env(InterstitialOptions(oneInN = 2))
         e.controller.preload(placement); runCurrent()
         val other = GateOwner("other")
         e.gate.reserve(other)
@@ -349,6 +343,21 @@ class InterstitialControllerTest {
         e.show(placement); runCurrent() // 1st counted attempt: skipped
         assertEquals(0, e.gateway.shown.size)
         e.show(placement); runCurrent() // 2nd: shown
+        assertEquals(1, e.gateway.shown.size)
+    }
+
+    @Test
+    fun `an attempt blocked by the full-screen gap does not use up a oneInN attempt`() = runTest {
+        val e = env(InterstitialOptions(oneInN = 2), FullScreenGateOptions(minGapAfterFullScreenMs = 60_000))
+        e.controller.preload(placement); runCurrent()
+        val other = GateOwner("other")
+        e.gate.reserve(other); e.gate.show(other); e.gate.closed(other)
+        e.show(placement); runCurrent() // blocked by the gap
+        e.clock.advanceBy(60_000)
+
+        e.show(placement); runCurrent() // behaves as attempt #1: skipped
+        assertEquals(0, e.gateway.shown.size)
+        e.show(placement); runCurrent() // attempt #2: shown
         assertEquals(1, e.gateway.shown.size)
     }
 }

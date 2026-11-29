@@ -61,6 +61,8 @@ internal class FullScreenGate(
     private val clock: Clock,
     serialScope: CoroutineScope,
     private val options: FullScreenGateOptions = FullScreenGateOptions(),
+    /** Maps the configured gap to the effective one (R26: test mode floor). */
+    private val effectiveGapMs: (Long) -> Long = { it },
 ) {
     private val scope = CoroutineScope(serialScope.coroutineContext + SupervisorJob(serialScope.coroutineContext[Job]))
     private val _state = MutableStateFlow<GateState>(GateState.Idle)
@@ -108,7 +110,7 @@ internal class FullScreenGate(
     fun isWithinGap(): Boolean {
         val closedAt = lastClosedAt ?: return false
         val elapsed = clock.nowMs() - closedAt
-        return elapsed >= 0 && elapsed < options.minGapAfterFullScreenMs
+        return elapsed >= 0 && elapsed < effectiveGapMs(options.minGapAfterFullScreenMs)
     }
 
     private fun free(owner: GateOwner, adClosed: Boolean) {

@@ -34,7 +34,7 @@ class TestModeTest {
     private fun paid(micros: Long, currency: String = "USD") = AdPaid(micros, currency, "PRECISE")
 
     @Test
-    fun `effective interstitial interval is max with 60s only in test mode`() {
+    fun `effective full-screen gap is max with 60s only in test mode`() {
         // (testMode, configMs) -> expected
         val cases = listOf(
             Triple(true, 0L, 60_000L),
@@ -45,7 +45,7 @@ class TestModeTest {
         )
         for ((test, configMs, expected) in cases) {
             val m = mode(RevenueSnapshot(nativeTestAdSeen = test))
-            assertEquals("test=$test cfg=$configMs", expected, m.effectiveInterstitialIntervalMs(configMs))
+            assertEquals("test=$test cfg=$configMs", expected, m.effectiveFullScreenGapMs(configMs))
         }
     }
 

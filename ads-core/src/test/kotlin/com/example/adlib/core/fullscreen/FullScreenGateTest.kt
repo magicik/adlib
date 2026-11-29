@@ -20,7 +20,7 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FullScreenGateTest {
-    private class Env(scope: TestScope, options: FullScreenGateOptions) {
+    private class Env(scope: TestScope, options: FullScreenGateOptions, gapFloorMs: Long = 0L) {
         val serial = MainSerialDispatcher(StandardTestDispatcher(scope.testScheduler))
         val events = mutableListOf<AdsEvent>()
         val premium = MutableStateFlow(false)
@@ -33,6 +33,7 @@ class FullScreenGateTest {
             Clock { scope.testScheduler.currentTime },
             scope.backgroundScope,
             options,
+            { maxOf(it, gapFloorMs) },
         )
         val a = owner("a")
         val b = owner("b")
@@ -42,7 +43,20 @@ class FullScreenGateTest {
         fun watchdogEvents() = events.filterIsInstance<AdsEvent.WatchdogFired>()
     }
 
-    private fun TestScope.env(options: FullScreenGateOptions = FullScreenGateOptions()) = Env(this, options).also { runCurrent() }
+    private fun TestScope.env(options: FullScreenGateOptions = FullScreenGateOptions(), gapFloorMs: Long = 0L) =
+        Env(this, options, gapFloorMs).also { runCurrent() }
+
+    @Test
+    fun `gap uses the effective gap function (test mode floor)`() = runTest {
+        val env = env(FullScreenGateOptions(minGapAfterFullScreenMs = 0), gapFloorMs = 60_000L)
+        env.gate.reserve(env.a)
+        env.gate.show(env.a)
+        env.gate.closed(env.a)
+        advanceTimeBy(59_999)
+        assertTrue(env.gate.isWithinGap())
+        advanceTimeBy(1)
+        assertFalse(env.gate.isWithinGap())
+    }
 
     @Test
     fun `transitions - only the holder moves the gate and a second reserve is refused while not Idle`() = runTest {

@@ -53,10 +53,10 @@ class WaitForAdClampTest {
         val tracker = FakeActivityTracker()
         val pool = AdPool(gateway, state, testMode, { CompletableDeferred<Boolean>().await() }, bus, clock, backgroundScope)
         val gate = FullScreenGate(state.isPremium, tracker, bus, clock, backgroundScope, FullScreenGateOptions(minGapAfterFullScreenMs = 0))
-        val options = InterstitialOptions(minIntervalMs = 0, waitForAdMs = 60_000)
+        val options = InterstitialOptions(waitForAdMs = 60_000)
         val controller = InterstitialController(
             pool, gate, gateway, state, testMode,
-            InterstitialCaps(options, clock, testMode, FakeCapStore(), TimeZone.getTimeZone("UTC")),
+            InterstitialCaps(options, clock, FakeCapStore(), TimeZone.getTimeZone("UTC")),
             tracker, bus, clock, backgroundScope, options,
         )
         runCurrent()
