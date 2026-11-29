@@ -74,10 +74,10 @@ class ShowThenTimeoutBoundTest {
             val pool = AdPool(gateway, state, testMode, case.consentReady, bus, clock, backgroundScope)
             val gate =
                 FullScreenGate(state.isPremium, tracker, bus, clock, backgroundScope, FullScreenGateOptions(minGapAfterFullScreenMs = 0))
-            val options = InterstitialOptions(minIntervalMs = 0)
+            val options = InterstitialOptions()
             val controller = InterstitialController(
                 pool, gate, gateway, state, testMode,
-                InterstitialCaps(options, clock, testMode, FakeCapStore(), TimeZone.getTimeZone("UTC")),
+                InterstitialCaps(options, clock, FakeCapStore(), TimeZone.getTimeZone("UTC")),
                 tracker, bus, clock, backgroundScope, options,
             )
             runCurrent()

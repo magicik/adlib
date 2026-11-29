@@ -50,8 +50,8 @@ internal class TestMode(
     }
 
     /** R26. */
-    fun effectiveInterstitialIntervalMs(configMs: Long): Long =
-        if (isTestMode) maxOf(configMs, TEST_MODE_MIN_INTERVAL_MS) else configMs
+    fun effectiveFullScreenGapMs(configMs: Long): Long =
+        if (isTestMode) maxOf(configMs, TEST_MODE_MIN_GAP_MS) else configMs
 
     /** R26: native refresh never runs against test inventory. */
     val nativeRefreshEnabled: Boolean
@@ -67,7 +67,7 @@ internal class TestMode(
     }
 
     companion object {
-        const val TEST_MODE_MIN_INTERVAL_MS = 60_000L
+        const val TEST_MODE_MIN_GAP_MS = 60_000L
         const val HIDDEN_R27B_MESSAGE = "loaded but hidden on purpose (R27b)"
         private val GONE_FORMATS = setOf(AdFormat.NATIVE, AdFormat.INTERSTITIAL, AdFormat.APP_OPEN)
 

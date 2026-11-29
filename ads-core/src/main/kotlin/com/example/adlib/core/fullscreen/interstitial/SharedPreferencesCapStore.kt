@@ -8,7 +8,6 @@ internal class SharedPreferencesCapStore(private val prefs: SharedPreferences) :
     override fun load(): CapSnapshot = CapSnapshot(
         dayBucket = prefs.getLong(KEY_DAY, -1L),
         dayCount = prefs.getInt(KEY_COUNT, 0).coerceAtLeast(0),
-        lastShownAt = if (prefs.contains(KEY_LAST)) prefs.getLong(KEY_LAST, 0L) else null,
         attempts = prefs.getInt(KEY_ATTEMPTS, 0).coerceAtLeast(0),
     )
 
@@ -17,7 +16,7 @@ internal class SharedPreferencesCapStore(private val prefs: SharedPreferences) :
             putLong(KEY_DAY, snapshot.dayBucket)
             putInt(KEY_COUNT, snapshot.dayCount)
             putInt(KEY_ATTEMPTS, snapshot.attempts)
-            snapshot.lastShownAt?.let { putLong(KEY_LAST, it) } ?: remove(KEY_LAST)
+            remove(KEY_LAST)
         }.apply()
     }
 

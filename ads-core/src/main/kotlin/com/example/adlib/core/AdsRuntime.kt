@@ -66,6 +66,7 @@ internal class AdsRuntime(
         clock,
         scope,
         FullScreenGateOptions(minGapAfterFullScreenMs = options.fullScreen.minGapAfterFullScreenMs),
+        testMode::effectiveFullScreenGapMs,
     )
     val interstitial: InterstitialController
     val rewarded = RewardedController(pool, gate, gateway, state, bus, testMode, clock, scope)
@@ -79,7 +80,7 @@ internal class AdsRuntime(
         val interOptions = InterstitialOptions(dailyCap = options.fullScreen.dailyCap, oneInN = options.fullScreen.oneInN)
         interstitial = InterstitialController(
             pool, gate, gateway, state, testMode,
-            InterstitialCaps(interOptions, clock, testMode, options.capStore ?: defaultCapStore),
+            InterstitialCaps(interOptions, clock, options.capStore ?: defaultCapStore),
             tracker, bus, clock, scope, interOptions,
         )
         appOpen = validated.registry.all.firstOrNull { it.format == AdFormat.APP_OPEN }?.let {
