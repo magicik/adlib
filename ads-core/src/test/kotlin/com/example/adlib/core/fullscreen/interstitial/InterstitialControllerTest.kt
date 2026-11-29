@@ -345,4 +345,19 @@ class InterstitialControllerTest {
         e.show(placement); runCurrent() // 2nd: shown
         assertEquals(1, e.gateway.shown.size)
     }
+
+    @Test
+    fun `an attempt blocked by the full-screen gap does not use up a oneInN attempt`() = runTest {
+        val e = env(InterstitialOptions(oneInN = 2), FullScreenGateOptions(minGapAfterFullScreenMs = 60_000))
+        e.controller.preload(placement); runCurrent()
+        val other = GateOwner("other")
+        e.gate.reserve(other); e.gate.show(other); e.gate.closed(other)
+        e.show(placement); runCurrent() // blocked by the gap
+        e.clock.advanceBy(60_000)
+
+        e.show(placement); runCurrent() // behaves as attempt #1: skipped
+        assertEquals(0, e.gateway.shown.size)
+        e.show(placement); runCurrent() // attempt #2: shown
+        assertEquals(1, e.gateway.shown.size)
+    }
 }
