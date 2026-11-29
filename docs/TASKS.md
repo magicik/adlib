@@ -570,3 +570,20 @@ Renaming package `com.example.adlib` (still tentative; separate decision); publi
 - 2026-11-25 in-progress (tracker)
 - 2026-11-25 waiting for owner merge: protected paths (ads-core/ads-testing/ads-ui-compose build.gradle.kts); branch chore/T28-groupid @fe04225; DEV CHECK PASS (125 tests); run OWNER=1 ./scripts/merge-task.sh chore/T28-groupid fe0422541c2819e3a55ad78986aa52b8fd996577; after merge update CLAUDE.md line 17 (groupId no longer PLACEHOLDER)
 - 2026-11-25 merged fe04225 as 9fbebd3 (OWNER=1); no QA (chore); owner-check: confirm on first real JitPack build whether custom group com.magicik.adlib is served (README caveat)
+
+## T29 — Remove minIntervalMs; keep only minGapAfterFullScreenMs
+- Status: ready
+- Type: chore · Size: s · Complex: no · Priority: p2 · Depends on: none
+### Goal
+Owner decided (2026-11-30): one quiet-time setting only. Keep `FullScreenOptions.minGapAfterFullScreenMs` (60 s, counted from the close of ANY full-screen ad); remove `InterstitialOptions.minIntervalMs` and `CapDecision.INTERVAL`. The old lib had a single interval (50 s, since the last interstitial show); the two overlapped (the 60 s gap always won with defaults).
+### Acceptance criteria
+- [ ] `minIntervalMs` and the INTERVAL branch removed from `InterstitialCaps`/`InterstitialOptions`; caps keep order dailyCap -> oneInN; `last` shown timestamp removed from `InterstitialCaps` only if nothing else reads it.
+- [ ] R26 test-mode floor is kept: when test mode is on, the effective gap is `max(minGapAfterFullScreenMs, 60_000)` (replace `TestMode.effectiveInterstitialIntervalMs` by an equivalent for the gap, applied in `FullScreenGate`). Table test: test on/off x configured 0 / 30 s / 90 s.
+- [ ] Existing tests updated (drop `minIntervalMs = ...` args, delete the "interval not elapsed" cases, keep the gap cases); no test weakened. oneInN-not-counted-when-blocked still covered, now by the gap.
+- [ ] `docs/ARCHITECTURE.md` and TASKS T5/T2 mentions left as history; ARCHITECTURE line 22 updated. `./scripts/check.sh` passes.
+### Out of scope
+Changing gap default, rewarded behaviour (T19), any new setting.
+### Files likely touched
+`ads-core/.../fullscreen/interstitial/InterstitialCaps.kt`, `FullScreenGate.kt`, `testmode/TestMode.kt`, `AdsRuntime.kt`, tests (`InterstitialCapsTest`, `InterstitialControllerTest`, `WaitForAdClampTest`, `ShowThenTimeoutBoundTest`, `TestModeTest`), `docs/ARCHITECTURE.md`.
+### Log
+- 2026-11-30 filed (owner: keep minGapAfterFullScreenMs, drop minIntervalMs).
