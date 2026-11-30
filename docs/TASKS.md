@@ -589,3 +589,22 @@ Changing gap default, rewarded behaviour (T19), any new setting.
 - 2026-11-30 filed (owner: keep minGapAfterFullScreenMs, drop minIntervalMs).
 - 2026-11-30 in-progress (tracker).
 - 2026-11-30 merged 06d0730 as c4c5da5; no QA (chore); dev-fast rounds 2 (added missing oneInN-under-gap test); owner-check:none
+
+## T30 — Optional loading overlay while interstitial/rewarded waits for an ad
+- Status: ready
+- Type: feature · Size: m · Complex: no · Priority: p2 · Depends on: none
+### Goal
+Owner decided (2026-11-30, option 2): when `showThen` / rewarded show has no ad in the pool, the wait (`min(waitForAdMs, total_timeout)`, 3 s / 10 s) shows nothing, so the user cannot tell the app is waiting. Add an OPTIONAL loading overlay (progress) shown only while the lib waits for an ad, reusing the App Open overlay machinery (`AppOpenOverlay` / `OverlaySession`) where possible. Outside v3 scope; owner approved this task.
+### Acceptance criteria
+- [ ] Option in `InterstitialOptions` / `RewardedOptions`: `waitOverlay` (default OFF = old behaviour) and `waitOverlayDelayMs` (default 300): overlay appears only if the ad is still not ready after the delay (an instantly-ready ad shows no flash).
+- [ ] Overlay is removed on every exit of the wait: ad ready, load failed, timeout, host Activity gone, gate released (test with FakeClock + a fake overlay in `ads-testing`; table-driven over these exits).
+- [ ] Overlay blocks touches and Back during the wait, like the App Open overlay (R33), and is bounded by the wait itself (no new timeout).
+- [ ] Overlay is dismissed BEFORE the ad is shown / before `then` runs (no overlay stacked on the ad, none left behind after `then`).
+- [ ] With option OFF no overlay call is made (test). Caps/gate/oneInN order unchanged; overlay is shown only after the gate is reserved and caps consumed.
+- [ ] Sample enables it; README documents the option. `docs/ARCHITECTURE.md` updated. `./scripts/check.sh` passes.
+### Out of scope
+Custom overlay UI API beyond what App Open already exposes; changing default wait times; banner/native.
+### Files likely touched
+`ads-core/.../fullscreen/interstitial/InterstitialController.kt`, `InterstitialCaps.kt` (options), `.../rewarded/RewardedController.kt`, `.../core/appopen/` overlay classes (reuse or extract a shared one), `ads-testing` (fake overlay), `sample/`, `README.md`, `docs/ARCHITECTURE.md`, tests. Device check (owner): overlay visible during a forced slow load, gone before the ad/`then`.
+### Log
+- 2026-11-30 filed (owner chose option 2 after wait-with-no-UI finding).
