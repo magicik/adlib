@@ -7,6 +7,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -30,6 +31,8 @@ class AdsBootstrap(
     awaitConfig: suspend () -> Unit = {},
     private val initWaitMs: Long = DEFAULT_INIT_WAIT_MS,
     configWaitMs: Long = DEFAULT_CONFIG_WAIT_MS,
+    /** True once the consent answer is known (see `ConsentGate.gatherDone`). */
+    private val consentKnown: StateFlow<Boolean> = MutableStateFlow(true),
 ) {
     private val initDone = CompletableDeferred<Unit>()
     private val initStarted = AtomicBoolean(false)
@@ -72,6 +75,18 @@ class AdsBootstrap(
         configDone.await()
         return initialized && canRequestAds.value
     }
+
+    /**
+     * Like [awaitReadyToLoad] for a caller with one overall budget (`showThen`, T31): waits for the consent answer,
+     * then init and config, ALL inside [timeoutMs]. False at once when consent is known and denied, false at the budget.
+     */
+    suspend fun awaitReadyWithin(timeoutMs: Long): Boolean = withTimeoutOrNull(timeoutMs) {
+        combine(canRequestAds, consentKnown) { can, known -> can || known }.first { it }
+        if (!canRequestAds.value) return@withTimeoutOrNull false
+        initDone.await()
+        configDone.await()
+        canRequestAds.value
+    } ?: false
 
     companion object {
         const val DEFAULT_INIT_WAIT_MS = 4_000L

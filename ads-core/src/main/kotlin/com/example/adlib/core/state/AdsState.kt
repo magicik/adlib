@@ -63,5 +63,8 @@ internal class AdsState(
     /** The same gate with the config the caller already read for this load (avoids a second parse). */
     fun isAdAllowed(config: PlacementConfig): Boolean = canServe() && config.enable
 
+    /** [isAdAllowed] minus consent: lets `showThen` wait for a UMP answer that has not come yet. */
+    fun isAdAllowedIgnoringConsent(config: PlacementConfig): Boolean = !_isPremium.value && !killSwitch && config.enable
+
     private fun canServe(): Boolean = !_isPremium.value && !killSwitch && canRequestAds()
 }
