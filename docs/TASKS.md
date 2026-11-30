@@ -591,7 +591,7 @@ Changing gap default, rewarded behaviour (T19), any new setting.
 - 2026-11-30 merged 06d0730 as c4c5da5; no QA (chore); dev-fast rounds 2 (added missing oneInN-under-gap test); owner-check:none
 
 ## T30 — Optional loading overlay while interstitial/rewarded waits for an ad
-- Status: in-progress
+- Status: done
 - Type: feature · Size: m · Complex: no · Priority: p2 · Depends on: none
 ### Goal
 Owner decided (2026-11-30, option 2): when `showThen` / rewarded show has no ad in the pool, the wait (`min(waitForAdMs, total_timeout)`, 3 s / 10 s) shows nothing, so the user cannot tell the app is waiting. Add an OPTIONAL loading overlay (progress) shown only while the lib waits for an ad, reusing the App Open overlay machinery (`AppOpenOverlay` / `OverlaySession`) where possible. Outside v3 scope; owner approved this task.
@@ -609,3 +609,4 @@ Custom overlay UI API beyond what App Open already exposes; changing default wai
 ### Log
 - 2026-11-30 filed (owner chose option 2 after wait-with-no-UI finding).
 - 2026-11-30 in-progress (tracker)
+- 2026-11-30 merged e539632 as a56adaa; QA rounds 1; owner-check:needed (device: force slow load, overlay appears ~300ms, blocks touch+Back, gone before ad/then; also rewarded)
