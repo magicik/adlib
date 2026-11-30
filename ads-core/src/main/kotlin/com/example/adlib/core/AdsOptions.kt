@@ -19,8 +19,13 @@ data class FullScreenOptions(
     val dailyCap: Int = 0,
     /** Interstitial: only every Nth attempt may show; 1 = every attempt. */
     val oneInN: Int = 1,
+    /** Interstitial + rewarded: show a progress overlay (the App Open one) while waiting for an ad that is not ready. Default off. */
+    val waitOverlay: Boolean = false,
+    /** The wait overlay appears only if the ad is still not ready after this delay. */
+    val waitOverlayDelayMs: Long = 300L,
 ) {
     init {
+        require(waitOverlayDelayMs >= 0) { "waitOverlayDelayMs must be >= 0" }
         require(minGapAfterFullScreenMs >= 0) { "minGapAfterFullScreenMs must be >= 0" }
         require(dailyCap >= 0) { "dailyCap must be >= 0" }
         require(oneInN >= 1) { "oneInN must be >= 1" }

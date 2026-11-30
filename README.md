@@ -44,6 +44,9 @@ Set `com.google.android.gms.ads.APPLICATION_ID` meta-data in the manifest.
   `docs/ads-lib-phase1-v3.txt` section 3) is supplied through `AdsOptions.configProvider`; missing fields come from
   the placement default, bad/empty JSON = default, no default = off, `tiers.normal[].enable` missing = true.
 - Formats: `Ads.interstitial.showThen(...)`, `Ads.rewarded.request(...)`, `Ads.native`, `Ads.banner`, `Ads.isPremium`.
+- Wait overlay (optional, default off): `FullScreenOptions(waitOverlay = true, waitOverlayDelayMs = 300)` covers the screen with a
+  progress overlay (the App Open one, `AdsOptions.appOpenOverlay`; touches and Back blocked) only while `showThen` / `rewarded.request`
+  waits for an ad that is not ready after the delay. It is removed before the ad shows or `then` / `onUnavailable` runs.
 - Test mode: `AdsOptions.debug = true` and `testDeviceIds`; use Google test ad unit ids.
 - `revenueStore` defaults to in-memory (resets on process death); `capStore` defaults to SharedPreferences (daily cap survives restarts).
 - `ageRestricted` is not supported yet.

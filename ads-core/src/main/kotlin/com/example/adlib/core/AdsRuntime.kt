@@ -19,6 +19,7 @@ import com.example.adlib.core.fullscreen.interstitial.InterstitialCaps
 import com.example.adlib.core.fullscreen.interstitial.InterstitialController
 import com.example.adlib.core.fullscreen.interstitial.InterstitialOptions
 import com.example.adlib.core.fullscreen.rewarded.RewardedController
+import com.example.adlib.core.fullscreen.rewarded.RewardedOptions
 import com.example.adlib.core.gateway.AdFormat
 import com.example.adlib.core.gateway.AdGateway
 import com.example.adlib.core.gateway.MainSerialDispatcher
@@ -69,7 +70,12 @@ internal class AdsRuntime(
         testMode::effectiveFullScreenGapMs,
     )
     val interstitial: InterstitialController
-    val rewarded = RewardedController(pool, gate, gateway, state, bus, testMode, clock, scope)
+    private val overlay = options.appOpenOverlay ?: DefaultAppOpenOverlay()
+    val rewarded = RewardedController(
+        pool, gate, gateway, state, bus, testMode, clock, scope,
+        RewardedOptions(waitOverlay = options.fullScreen.waitOverlay, waitOverlayDelayMs = options.fullScreen.waitOverlayDelayMs),
+        overlay,
+    )
 
     /** Null when the app declared no App Open placement. */
     val appOpen: AppOpenResumeController?
@@ -77,16 +83,21 @@ internal class AdsRuntime(
     val banner = BannerController(gateway, state, testMode, bus, bootstrap::awaitReadyToLoad, scope)
 
     init {
-        val interOptions = InterstitialOptions(dailyCap = options.fullScreen.dailyCap, oneInN = options.fullScreen.oneInN)
+        val interOptions = InterstitialOptions(
+            dailyCap = options.fullScreen.dailyCap,
+            oneInN = options.fullScreen.oneInN,
+            waitOverlay = options.fullScreen.waitOverlay,
+            waitOverlayDelayMs = options.fullScreen.waitOverlayDelayMs,
+        )
         interstitial = InterstitialController(
             pool, gate, gateway, state, testMode,
             InterstitialCaps(interOptions, clock, options.capStore ?: defaultCapStore),
-            tracker, bus, clock, scope, interOptions,
+            tracker, bus, clock, scope, interOptions, overlay,
         )
         appOpen = validated.registry.all.firstOrNull { it.format == AdFormat.APP_OPEN }?.let {
             AppOpenResumeController(
                 it, pool, gate, gateway, state, testMode, tracker, foreground, consent.formShowing,
-                options.appOpenOverlay ?: DefaultAppOpenOverlay(), bus, clock, scope, options.appOpenResume,
+                overlay, bus, clock, scope, options.appOpenResume,
             )
         }
         validated.warnings.forEach { bus.emit(AdsEvent.ConfigWarning("", it)) }

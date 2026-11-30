@@ -1,11 +1,13 @@
 package com.example.adlib.core.fullscreen.rewarded
 
 import android.app.Activity
+import com.example.adlib.core.appopen.AppOpenOverlay
 import com.example.adlib.core.events.AdsEvent
 import com.example.adlib.core.events.AdsEventBus
 import com.example.adlib.core.events.DropReason
 import com.example.adlib.core.fullscreen.FullScreenGate
 import com.example.adlib.core.fullscreen.GateOwner
+import com.example.adlib.core.fullscreen.withWaitOverlay
 import com.example.adlib.core.gateway.AdFormat
 import com.example.adlib.core.gateway.AdGateway
 import com.example.adlib.core.gateway.AdHandle
@@ -33,6 +35,10 @@ internal data class RewardedOptions(
     val waitForAdMs: Long = 10_000L,
     /** Sampling period of the live `isAvailable` / `isAllowed` flows (kill switch, config, expiry have no change signal). */
     val pollMs: Long = 1_000L,
+    /** T30: cover the host with a progress overlay while waiting for an ad; off = nothing is drawn. */
+    val waitOverlay: Boolean = false,
+    /** The overlay appears only if the ad is still not ready after this delay. */
+    val waitOverlayDelayMs: Long = 300L,
 )
 
 /**
@@ -55,6 +61,8 @@ internal class RewardedController(
     private val clock: Clock,
     serialScope: CoroutineScope,
     private val options: RewardedOptions = RewardedOptions(),
+    /** Drawn while waiting for an ad when [RewardedOptions.waitOverlay] is on (T30). */
+    private val waitOverlay: AppOpenOverlay? = null,
 ) {
     private val scope = CoroutineScope(serialScope.coroutineContext + SupervisorJob(serialScope.coroutineContext[Job]))
     private val confined = serialScope.coroutineContext.minusKey(Job)
@@ -111,8 +119,11 @@ internal class RewardedController(
             if (!isAlive(host.get())) return
             if (!state.isAdAllowed(placement)) return
             if (!gate.reserve(owner)) return
+            val waitMs = minOf(options.waitForAdMs, state.config(placement).totalTimeoutMs)
             val handle =
-                pool.takeOwned(placement, minOf(options.waitForAdMs, state.config(placement).totalTimeoutMs)) { taking = it } ?: return
+                withWaitOverlay(waitOverlay.takeIf { options.waitOverlay }, options.waitOverlayDelayMs, host) {
+                    pool.takeOwned(placement, waitMs) { taking = it }
+                } ?: return
 
             val activity = host.get()
             val expired = clock.nowMs() - handle.loadedAt >= AdPool.ttlMs(AdFormat.REWARDED)

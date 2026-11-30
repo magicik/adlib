@@ -1,12 +1,14 @@
 package com.example.adlib.core.fullscreen.interstitial
 
 import android.app.Activity
+import com.example.adlib.core.appopen.AppOpenOverlay
 import com.example.adlib.core.events.AdsEvent
 import com.example.adlib.core.events.AdsEventBus
 import com.example.adlib.core.events.DropReason
 import com.example.adlib.core.fullscreen.ActivityTracker
 import com.example.adlib.core.fullscreen.FullScreenGate
 import com.example.adlib.core.fullscreen.GateOwner
+import com.example.adlib.core.fullscreen.withWaitOverlay
 import com.example.adlib.core.gateway.AdFormat
 import com.example.adlib.core.gateway.AdGateway
 import com.example.adlib.core.gateway.AdHandle
@@ -42,6 +44,7 @@ import java.lang.ref.WeakReference
  * `Showing` (the gate has no Reserved timeout by design); a Showing ad is freed by its dismiss, the show
  * error (callback or a throwing show call), or the gate watchdog.
  */
+@Suppress("LongParameterList")
 internal class InterstitialController(
     private val pool: AdPool,
     private val gate: FullScreenGate,
@@ -54,6 +57,8 @@ internal class InterstitialController(
     private val clock: Clock,
     serialScope: CoroutineScope,
     private val options: InterstitialOptions = InterstitialOptions(),
+    /** Drawn while waiting for an ad when [InterstitialOptions.waitOverlay] is on (T30). */
+    private val waitOverlay: AppOpenOverlay? = null,
 ) {
     private val scope = CoroutineScope(serialScope.coroutineContext + SupervisorJob(serialScope.coroutineContext[Job]))
     private val preloadFailures = HashMap<String, Int>()
@@ -125,8 +130,11 @@ internal class InterstitialController(
             if (!gate.reserve(owner)) return
             // Counted only once the gate is ours: a gate-busy attempt must not use up a oneInN attempt.
             if (caps.tryConsume() != CapDecision.ALLOWED) return
+            val waitMs = minOf(options.waitForAdMs, state.config(placement).totalTimeoutMs)
             val handle =
-                pool.takeOwned(placement, minOf(options.waitForAdMs, state.config(placement).totalTimeoutMs)) { taking = it } ?: return
+                withWaitOverlay(waitOverlay.takeIf { options.waitOverlay }, options.waitOverlayDelayMs, host) {
+                    pool.takeOwned(placement, waitMs) { taking = it }
+                } ?: return
             preloadFailures.remove(placement.name)
 
             val activity = host.get()
