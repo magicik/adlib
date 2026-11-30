@@ -12,6 +12,10 @@ internal data class InterstitialOptions(
     val waitForAdMs: Long = 3_000L,
     /** Delays before the 1st, 2nd... retry of a failed background preload; then it stops until the next preload(). */
     val retryDelaysMs: List<Long> = listOf(5_000L, 15_000L),
+    /** T30: cover the host with a progress overlay while waiting for an ad; off = nothing is drawn. */
+    val waitOverlay: Boolean = false,
+    /** The overlay appears only if the ad is still not ready after this delay (no flash for a ready ad). */
+    val waitOverlayDelayMs: Long = 300L,
 ) {
     init {
         require(dailyCap >= 0 && oneInN >= 1 && waitForAdMs > 0) { "invalid interstitial options" }
