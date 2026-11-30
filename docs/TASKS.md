@@ -610,3 +610,23 @@ Custom overlay UI API beyond what App Open already exposes; changing default wai
 - 2026-11-30 filed (owner chose option 2 after wait-with-no-UI finding).
 - 2026-11-30 in-progress (tracker)
 - 2026-11-30 merged e539632 as a56adaa; QA rounds 1; owner-check:needed (device: force slow load, overlay appears ~300ms, blocks touch+Back, gone before ad/then; also rewarded)
+
+## T31 — Per-call waitForAdMs on showThen + wait for bootstrap inside the same budget (splash use)
+- Status: ready
+- Type: feature · Size: m · Complex: no · Priority: p2 · Depends on: none
+### Goal
+Owner decided (2026-11-30): a splash screen needs a longer ad wait than other places (e.g. 12 s vs the default 3 s), and splash must be able to call `showThen` EARLY while UMP / SDK init / config are still running. No separate "splash total cap": the budget is the single `waitForAdMs` passed by the caller (default = the global option, 3 s), counted from the `showThen` call and including any wait for bootstrap. Splash itself stays out of v3; this task only adds the generic knobs.
+Finding (code read 2026-11-30): `InterstitialController.tryShow` calls `isAllowed(placement)` BEFORE `pool.takeOwned`; `isAdAllowed` includes `canRequestAds`, so a `showThen` called while UMP has not answered (first install) returns at once and runs `action` with no ad. Once past that check, `AdPool.take` already wraps `awaitReadyToLoad()` (bootstrap) inside the `waitForAdMs` timeout, so that part is already one budget.
+### Acceptance criteria
+- [ ] `InterstitialAds.showThen(activity, placement, waitForAdMs: Long? = null, action)` (and the same for rewarded show if it has the same wait): null = the global option (3 s / 10 s); a value overrides it for this call only. Must be > 0. Existing callers compile unchanged (parameter order keeps `action` last).
+- [ ] The effective wait stays `min(waitForAdMs, placement total_timeout_ms)` (T23); KDoc says a splash placement's `total_timeout_ms` must be >= the passed value.
+- [ ] A `showThen` made before `canRequestAds` / SDK init / config are ready does NOT return at once: it waits for readiness INSIDE the same `waitForAdMs` budget, then loads/takes the ad with the REMAINING time. If readiness never comes within the budget, `action` runs exactly once (no ad). If readiness says "cannot request ads" (consent denied) it ends right away, not after the full budget.
+- [ ] Gate / caps / oneInN order unchanged: caps are consumed only after readiness succeeded (a not-ready or denied attempt must not use up a oneInN attempt or dailyCap).
+- [ ] Tests (FakeClock + FakeConsentSource/FakeSdkInitializer): per-call 12 s vs default 3 s; ready at 4 s with a 12 s budget shows (a 3 s call would not); ready at 10 s with a 12 s budget leaves 2 s for the ad; never ready -> `action` once at the budget; consent denied -> `action` at once; oneInN/dailyCap not consumed on not-ready. Table-driven where inputs share behaviour.
+- [ ] Wait overlay (T30), when enabled, covers the whole wait including the readiness part. README + `docs/ARCHITECTURE.md` updated. `./scripts/check.sh` passes.
+### Out of scope
+A Splash component / splash UI, a global splash cap, `minAdWaitMs`, changing default wait values, App Open.
+### Files likely touched
+`ads-core/.../Ads.kt`, `.../fullscreen/interstitial/InterstitialController.kt` (+ rewarded if applicable), `AdsState` / `AdsBootstrap` (readiness await), `AdPool` only if the remaining-time handoff needs it, `WaitOverlay.kt`, tests, `sample/` (optional), `README.md`, `docs/ARCHITECTURE.md`. Device check (owner): first install, slow UMP, splash with 12 s shows the inter once UMP is accepted; deny consent -> app continues at once.
+### Log
+- 2026-11-30 filed (owner: per-call waitForAdMs instead of a splash total cap).
