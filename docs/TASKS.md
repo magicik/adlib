@@ -612,7 +612,7 @@ Custom overlay UI API beyond what App Open already exposes; changing default wai
 - 2026-11-30 merged e539632 as a56adaa; QA rounds 1; owner-check:needed (device: force slow load, overlay appears ~300ms, blocks touch+Back, gone before ad/then; also rewarded)
 
 ## T31 — Per-call waitForAdMs on showThen + wait for bootstrap inside the same budget (splash use)
-- Status: in-progress
+- Status: done
 - Type: feature · Size: m · Complex: no · Priority: p2 · Depends on: none
 ### Goal
 Owner decided (2026-11-30): a splash screen needs a longer ad wait than other places (e.g. 12 s vs the default 3 s), and splash must be able to call `showThen` EARLY while UMP / SDK init / config are still running. No separate "splash total cap": the budget is the single `waitForAdMs` passed by the caller (default = the global option, 3 s), counted from the `showThen` call and including any wait for bootstrap. Splash itself stays out of v3; this task only adds the generic knobs.
@@ -631,6 +631,7 @@ A Splash component / splash UI, a global splash cap, `minAdWaitMs`, changing def
 ### Log
 - 2026-11-30 filed (owner: per-call waitForAdMs instead of a splash total cap).
 - 2026-11-30 in-progress (tracker)
+- 2026-11-30 merged 52db4fd as 12df3ef; QA rounds 1; owner-check:needed (device: first install, slow UMP, splash 12s shows inter once consent accepted; deny consent -> continues at once; overlay visible during readiness wait)
 
 ## T32 — App Open on demand with per-call wait (splash use)
 - Status: backlog
