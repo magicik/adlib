@@ -630,3 +630,17 @@ A Splash component / splash UI, a global splash cap, `minAdWaitMs`, changing def
 `ads-core/.../Ads.kt`, `.../fullscreen/interstitial/InterstitialController.kt` (+ rewarded if applicable), `AdsState` / `AdsBootstrap` (readiness await), `AdPool` only if the remaining-time handoff needs it, `WaitOverlay.kt`, tests, `sample/` (optional), `README.md`, `docs/ARCHITECTURE.md`. Device check (owner): first install, slow UMP, splash with 12 s shows the inter once UMP is accepted; deny consent -> app continues at once.
 ### Log
 - 2026-11-30 filed (owner: per-call waitForAdMs instead of a splash total cap).
+
+## T32 — App Open on demand with per-call wait (splash use)
+- Status: backlog
+- Type: feature · Size: m · Complex: no · Priority: p2 · Depends on: T31
+### Goal
+BookReader wants an App Open ad at the end of its cold-start splash (placement `splash_app_open`, own Remote Config key), next to the splash interstitial. `Ads.appOpen` only has the RESUME controller (`attachResume`, `pauseForExternalFlow`); there is no way to show an App Open on demand. Add `Ads.appOpen.showThen(activity, placement, waitForAdMs: Long? = null, action)` with the same semantics as T31 for interstitial.
+### Acceptance criteria
+- [ ] `AppOpenAds.showThen(activity, placement, waitForAdMs, action)`: gate / caps / readiness-inside-the-budget / exactly-once `action` / wait overlay (T30) behave as in T31; Premium and consent denied end at once; shared full-screen gap applies and the close starts it (App Open is NOT exempt from the gap here, same as resume).
+- [ ] Does not interfere with the resume controller (no resume App Open right after the on-demand one: the closed ad starts the gap; first return after a splash ad is skipped by the gap).
+- [ ] Tests mirror T31 (FakeClock, per-call vs default, ready late, never ready, consent denied, caps not consumed on not-ready). README + `docs/ARCHITECTURE.md` updated. `./scripts/check.sh` passes.
+### Out of scope
+A Splash component / UI, changing resume behaviour, 4 h expiry rules (reuse existing).
+### Log
+- 2026-11-30 filed (BookReader #294 needs it for splash_app_open).
