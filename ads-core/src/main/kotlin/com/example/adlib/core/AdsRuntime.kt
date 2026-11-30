@@ -57,7 +57,7 @@ internal class AdsRuntime(
     val bus = AdsEventBus(serial, options.listener)
     val consent = ConsentGate(consentSource, scope)
     val state = AdsState(options.initialPremium, options.configProvider, bus) { consent.canRequestAds.value }
-    val bootstrap = AdsBootstrap(consent.canRequestAds, initializer, scope, options.awaitConfig)
+    val bootstrap = AdsBootstrap(consent.canRequestAds, initializer, scope, options.awaitConfig, consentKnown = consent.gatherDone)
     private val testMode = TestMode(options.revenueStore ?: InMemoryRevenueStore(), bus)
     private val pool = AdPool(gateway, state, testMode, bootstrap::awaitReadyToLoad, bus, clock, scope, options.pool)
     private val gate = FullScreenGate(
@@ -92,7 +92,7 @@ internal class AdsRuntime(
         interstitial = InterstitialController(
             pool, gate, gateway, state, testMode,
             InterstitialCaps(interOptions, clock, options.capStore ?: defaultCapStore),
-            tracker, bus, clock, scope, interOptions, overlay,
+            tracker, bus, clock, scope, interOptions, overlay, bootstrap::awaitReadyWithin,
         )
         appOpen = validated.registry.all.firstOrNull { it.format == AdFormat.APP_OPEN }?.let {
             AppOpenResumeController(

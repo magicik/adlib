@@ -47,6 +47,11 @@ Set `com.google.android.gms.ads.APPLICATION_ID` meta-data in the manifest.
 - Wait overlay (optional, default off): `FullScreenOptions(waitOverlay = true, waitOverlayDelayMs = 300)` covers the screen with a
   progress overlay (the App Open one, `AdsOptions.appOpenOverlay`; touches and Back blocked) only while `showThen` / `rewarded.request`
   waits for an ad that is not ready after the delay. It is removed before the ad shows or `then` / `onUnavailable` runs.
+- Per-call wait (splash): `Ads.interstitial.showThen(activity, placement, waitForAdMs = 12_000) { ... }`. One budget from the call
+  (default = `InterstitialOptions.waitForAdMs`, 3 s): waiting for the UMP answer, SDK init and config comes out of it, the ad gets
+  the rest. Safe to call before UMP answered; consent known and denied runs `action` at once; never ready runs it once at the budget.
+  Still clamped to the placement `total_timeout_ms`, so give a splash placement a `total_timeout_ms` >= `waitForAdMs`.
+  Caps (`oneInN`, `dailyCap`) are only consumed once ready. The wait overlay covers the whole wait.
 - Test mode: `AdsOptions.debug = true` and `testDeviceIds`; use Google test ad unit ids.
 - `revenueStore` defaults to in-memory (resets on process death); `capStore` defaults to SharedPreferences (daily cap survives restarts).
 - `ageRestricted` is not supported yet.

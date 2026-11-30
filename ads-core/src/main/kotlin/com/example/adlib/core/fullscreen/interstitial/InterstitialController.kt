@@ -59,6 +59,8 @@ internal class InterstitialController(
     private val options: InterstitialOptions = InterstitialOptions(),
     /** Drawn while waiting for an ad when [InterstitialOptions.waitOverlay] is on (T30). */
     private val waitOverlay: AppOpenOverlay? = null,
+    /** Waits for consent answer + SDK init + config inside the given ms (T31); false = not ready (denied or budget over). */
+    private val awaitReadyWithin: suspend (Long) -> Boolean = { true },
 ) {
     private val scope = CoroutineScope(serialScope.coroutineContext + SupervisorJob(serialScope.coroutineContext[Job]))
     private val preloadFailures = HashMap<String, Int>()
@@ -77,13 +79,14 @@ internal class InterstitialController(
     }
 
     /** Returns the flow's Job; cancelling it still runs [action] once. */
-    fun showThen(activity: Activity, placement: Placement, action: () -> Unit): Job {
+    fun showThen(activity: Activity, placement: Placement, waitForAdMs: Long? = null, action: () -> Unit): Job {
         requireInterstitial(placement)
+        require(waitForAdMs == null || waitForAdMs > 0) { "waitForAdMs must be > 0" }
         val host = WeakReference(activity)
         val ended = CompletableDeferred<Unit>()
         return scope.launch {
             try {
-                tryShow(host, placement, ended)
+                tryShow(host, placement, waitForAdMs ?: options.waitForAdMs, ended)
             } finally {
                 withContext(NonCancellable) {
                     // Bounded: see tryShow. Cancelled while the ad is on screen, the action still waits for the ad to end.
@@ -116,7 +119,12 @@ internal class InterstitialController(
      * completes it by its dismiss, its show error, a throwing show, or the gate watchdog (forced release),
      * so the wait is bounded by `watchdogMs`.
      */
-    private suspend fun tryShow(host: WeakReference<Activity>, placement: Placement, ended: CompletableDeferred<Unit>) {
+    private suspend fun tryShow(
+        host: WeakReference<Activity>,
+        placement: Placement,
+        requestedWaitMs: Long,
+        ended: CompletableDeferred<Unit>,
+    ) {
         var taking: Job? = null
         val owner = GateOwner(placement.name) {
             taking?.cancel()
@@ -125,16 +133,12 @@ internal class InterstitialController(
         var showing = false
         try {
             if (!isAlive(host.get())) return
-            if (!isAllowed(placement)) return
+            // Consent may still be unanswered here (splash): it is waited for inside the budget below.
+            if (!isAllowed(placement, ignoreConsent = true)) return
             if (gate.isWithinGap()) return
             if (!gate.reserve(owner)) return
-            // Counted only once the gate is ours: a gate-busy attempt must not use up a oneInN attempt.
-            if (caps.tryConsume() != CapDecision.ALLOWED) return
-            val waitMs = minOf(options.waitForAdMs, state.config(placement).totalTimeoutMs)
-            val handle =
-                withWaitOverlay(waitOverlay.takeIf { options.waitOverlay }, options.waitOverlayDelayMs, host) {
-                    pool.takeOwned(placement, waitMs) { taking = it }
-                } ?: return
+            val waitMs = minOf(requestedWaitMs, state.config(placement).totalTimeoutMs)
+            val handle = awaitAd(host, placement, waitMs) { taking = it } ?: return
             preloadFailures.remove(placement.name)
 
             val activity = host.get()
@@ -162,6 +166,23 @@ internal class InterstitialController(
                 gate.release(owner)
                 ended.complete(Unit)
             }
+        }
+    }
+
+    /** Readiness (consent, init, config) and the ad load share ONE budget [waitMs]; null = no ad (not ready, capped, timeout). */
+    private suspend fun awaitAd(
+        host: WeakReference<Activity>,
+        placement: Placement,
+        waitMs: Long,
+        onTaking: (Job) -> Unit,
+    ): AdHandle? {
+        val startedAt = clock.nowMs()
+        return withWaitOverlay(waitOverlay.takeIf { options.waitOverlay }, options.waitOverlayDelayMs, host) {
+            if (!awaitReadyWithin(waitMs) || !isAllowed(placement)) return@withWaitOverlay null
+            // Counted only once ready and the gate is ours: a gate-busy or not-ready attempt must not use up a oneInN attempt.
+            if (caps.tryConsume() != CapDecision.ALLOWED) return@withWaitOverlay null
+            val remainingMs = waitMs - (clock.nowMs() - startedAt)
+            if (remainingMs <= 0) null else pool.takeOwned(placement, remainingMs, onTaking)
         }
     }
 
@@ -194,9 +215,10 @@ internal class InterstitialController(
         }
 
     /** The one recheck used before the flow starts and again right before show (v3 6.6). */
-    private fun isAllowed(placement: Placement): Boolean {
+    private fun isAllowed(placement: Placement, ignoreConsent: Boolean = false): Boolean {
         val config = state.config(placement)
-        return state.isAdAllowed(config) && !testMode.isGone(placement.format, config)
+        val allowed = if (ignoreConsent) state.isAdAllowedIgnoringConsent(config) else state.isAdAllowed(config)
+        return allowed && !testMode.isGone(placement.format, config)
     }
 
     private fun isAlive(activity: Activity?): Boolean = activity != null && !activity.isFinishing && !activity.isDestroyed

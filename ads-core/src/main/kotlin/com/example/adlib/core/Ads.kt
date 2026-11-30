@@ -30,9 +30,16 @@ class InterstitialAds internal constructor(private val controller: InterstitialC
     /** Background fill; a failed load is retried by the lib, call again later to start over. */
     fun preload(placement: Placement) = controller.preload(placement)
 
-    /** Shows an ad if one is allowed and ready, then runs [action] exactly once whatever happens. */
-    fun showThen(activity: Activity, placement: Placement, action: () -> Unit): Job =
-        controller.showThen(activity, placement, action)
+    /**
+     * Shows an ad if one is allowed and ready, then runs [action] exactly once whatever happens.
+     *
+     * [waitForAdMs] (> 0) replaces the global wait for this call only (null = [com.example.adlib.core.fullscreen.interstitial.InterstitialOptions.waitForAdMs]).
+     * It is ONE budget counted from this call: waiting for the consent answer, SDK init and config comes out of it,
+     * the ad load gets what is left. Consent known and denied ends at once. The wait is still clamped to the
+     * placement's `total_timeout_ms`, so a splash placement's `total_timeout_ms` must be >= [waitForAdMs].
+     */
+    fun showThen(activity: Activity, placement: Placement, waitForAdMs: Long? = null, action: () -> Unit): Job =
+        controller.showThen(activity, placement, waitForAdMs, action)
 }
 
 /** Rewarded entry point (v3 4, 6.2). */

@@ -47,6 +47,10 @@ class ConsentGate(
     private val _privacyOptionsRequired = MutableStateFlow(source.isPrivacyOptionsRequired())
     val privacyOptionsRequired: StateFlow<Boolean> = _privacyOptionsRequired.asStateFlow()
 
+    /** True once a gather ended (any outcome): `canRequestAds` false from then on means "no", before it "not known yet". */
+    private val _gatherDone = MutableStateFlow(false)
+    val gatherDone: StateFlow<Boolean> = _gatherDone.asStateFlow()
+
     /** True while a consent or privacy options form is on screen: pause App Open, no full-screen loads. */
     private val _formShowing = MutableStateFlow(false)
     val formShowing: StateFlow<Boolean> = _formShowing.asStateFlow()
@@ -64,7 +68,7 @@ class ConsentGate(
         completed?.let { return it.copy(canRequestAds = refresh()) }
         val running = inFlight ?: scope.async(start = CoroutineStart.LAZY) {
             try {
-                runGather(activity)
+                runGather(activity).also { _gatherDone.value = true }
             } finally {
                 inFlight = null
             }
