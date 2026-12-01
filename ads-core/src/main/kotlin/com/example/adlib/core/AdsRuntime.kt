@@ -1,5 +1,7 @@
 package com.example.adlib.core
 
+import com.example.adlib.core.appopen.AppOpenOnDemandController
+import com.example.adlib.core.appopen.AppOpenOnDemandOptions
 import com.example.adlib.core.appopen.AppOpenResumeController
 import com.example.adlib.core.appopen.DefaultAppOpenOverlay
 import com.example.adlib.core.banner.BannerController
@@ -79,6 +81,11 @@ internal class AdsRuntime(
 
     /** Null when the app declared no App Open placement. */
     val appOpen: AppOpenResumeController?
+    val appOpenOnDemand = AppOpenOnDemandController(
+        pool, gate, gateway, state, testMode, tracker, bus, clock, scope,
+        AppOpenOnDemandOptions(waitOverlay = options.fullScreen.waitOverlay, waitOverlayDelayMs = options.fullScreen.waitOverlayDelayMs),
+        overlay, bootstrap::awaitReadyWithin,
+    )
     val native = NativeController(pool, gateway, state, testMode, bus, scope)
     val banner = BannerController(gateway, state, testMode, bus, bootstrap::awaitReadyToLoad, scope)
 

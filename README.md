@@ -52,6 +52,9 @@ Set `com.google.android.gms.ads.APPLICATION_ID` meta-data in the manifest.
   the rest. Safe to call before UMP answered; consent known and denied runs `action` at once; never ready runs it once at the budget.
   Still clamped to the placement `total_timeout_ms`, so give a splash placement a `total_timeout_ms` >= `waitForAdMs`.
   Caps (`oneInN`, `dailyCap`) are only consumed once ready. The wait overlay covers the whole wait.
+- App Open on demand (splash, T32): `Ads.appOpen.showThen(activity, splashAppOpenPlacement, waitForAdMs = 5_000) { ... }` (any `APP_OPEN` placement). Same
+  budget/exactly-once/overlay rules as the interstitial call; no dailyCap/oneInN; the shared full-screen gap applies and the closed ad starts it,
+  so the resume App Open skips the next return.
 - Test mode: `AdsOptions.debug = true` and `testDeviceIds`; use Google test ad unit ids.
 - `revenueStore` defaults to in-memory (resets on process death); `capStore` defaults to SharedPreferences (daily cap survives restarts).
 - `ageRestricted` is not supported yet.
