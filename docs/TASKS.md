@@ -634,7 +634,7 @@ A Splash component / splash UI, a global splash cap, `minAdWaitMs`, changing def
 - 2026-11-30 merged 52db4fd as 12df3ef; QA rounds 1; owner-check:needed (device: first install, slow UMP, splash 12s shows inter once consent accepted; deny consent -> continues at once; overlay visible during readiness wait)
 
 ## T32 — App Open on demand with per-call wait (splash use)
-- Status: in-progress
+- Status: done
 - Type: feature · Size: m · Complex: no · Priority: p2 · Depends on: T31
 ### Goal
 BookReader wants an App Open ad at the end of its cold-start splash (placement `splash_app_open`, own Remote Config key), next to the splash interstitial. `Ads.appOpen` only has the RESUME controller (`attachResume`, `pauseForExternalFlow`); there is no way to show an App Open on demand. Add `Ads.appOpen.showThen(activity, placement, waitForAdMs: Long? = null, action)` with the same semantics as T31 for interstitial.
@@ -646,3 +646,4 @@ BookReader wants an App Open ad at the end of its cold-start splash (placement `
 A Splash component / UI, changing resume behaviour, 4 h expiry rules (reuse existing).
 ### Log
 - 2026-11-30 filed (BookReader #294 needs it for splash_app_open).
+- 2026-12-01 merged ad5eb01; QA rounds 1; owner-check:needed (device: splash App Open with slow UMP; first return after splash ad skipped).
