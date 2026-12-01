@@ -3,6 +3,7 @@ package com.example.adlib.core
 import android.app.Activity
 import android.app.Application
 import android.os.Build
+import com.example.adlib.core.appopen.AppOpenOnDemandController
 import com.example.adlib.core.appopen.AppOpenResumeController
 import com.example.adlib.core.appopen.AppOpenResumeOptions
 import com.example.adlib.core.banner.BannerAdSource
@@ -61,7 +62,19 @@ class RewardedAds internal constructor(private val controller: RewardedControlle
 }
 
 /** App Open on return to the app (v3 7). Does nothing when the app declared no App Open placement. */
-class AppOpenAds internal constructor(private val controller: AppOpenResumeController?) {
+class AppOpenAds internal constructor(
+    private val controller: AppOpenResumeController?,
+    private val onDemand: AppOpenOnDemandController,
+) {
+    /**
+     * T32 (splash): shows an App Open of [placement] now if allowed and ready, then runs [action] exactly once whatever
+     * happens. Same budget rules as [InterstitialAds.showThen] (one [waitForAdMs] including the wait for consent / init /
+     * config; default 3 s; clamped to the placement's `total_timeout_ms`). No dailyCap / oneInN; the full-screen gap applies
+     * and the closed ad starts it, so the resume App Open skips the next return.
+     */
+    fun showThen(activity: Activity, placement: Placement, waitForAdMs: Long? = null, action: () -> Unit): Job =
+        onDemand.showThen(activity, placement, waitForAdMs, action)
+
     /** Starts watching returns to the app. `install` already does it (see [AdsOptions.autoAttachResume]); a repeat call is a no-op. */
     fun attachResume() {
         controller?.attachResume()
@@ -121,7 +134,7 @@ object Ads {
 
     val rewarded: RewardedAds get() = RewardedAds(rt().rewarded)
 
-    val appOpen: AppOpenAds get() = AppOpenAds(rt().appOpen)
+    val appOpen: AppOpenAds get() = AppOpenAds(rt().appOpen, rt().appOpenOnDemand)
 
     /** Source behind the Compose `NativeAd`; `LocalNativeAdSource` defaults to it. */
     val native: NativeAdSource get() = rt().native
